@@ -242,16 +242,23 @@ static fsm_event_t update_dns_manager(fsm_context_t *ctx) {
 static fsm_event_t submit_stop_job(fsm_context_t *ctx) {
   GError *error = NULL;
 
-  if (set_service_status(&ctx->service_management_ctx, "stopped", "stop", &error) != 0) {
+  switch (stop_service(&ctx->service_management_ctx, &error)) {
+  case 0:
+    return EVENT_SUCCESS;
+    break;
+  case 1:
+    // already stopped, there is no job to wait for
+    return EVENT_JOB_SUCCESS;
+    break;
+  default:
     dnsconfd_log(LOG_ERR, "Failed to submit dns cache service stop job");
     if (error) {
       dnsconfd_log(LOG_ERR, "%s", error->message);
       g_error_free(error);
     }
     return EVENT_FAILURE;
+    break;
   }
-
-  return EVENT_SUCCESS;
 }
 
 static fsm_event_t revert_resolv_conf(fsm_context_t *ctx) {
@@ -446,6 +453,7 @@ int state_transition(fsm_context_t *ctx, fsm_event_t event) {
         ctx->current_state = FSM_WAITING_STOP_JOB;
         cur_event = EVENT_NONE;
         break;
+      case EVENT_JOB_SUCCESS:
       case EVENT_FAILURE:
         ctx->current_state = FSM_STOPPING;
         cur_event = EVENT_STOP;
