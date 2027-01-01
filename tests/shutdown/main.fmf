@@ -1,0 +1,10 @@
+summary: |
+    Shut the system down while a unit ordered after dnsconfd is slow to stop, so that unbound
+    is stopped before dnsconfd is, and verify that dnsconfd stops promptly instead of waiting
+    for the stop timeout
+test: ./test.sh
+framework: beakerlib
+recommend:
+  - podman
+tag:
+  - integration
